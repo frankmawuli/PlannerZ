@@ -3,8 +3,9 @@
 import { ChevronLeft, ChevronRight, Heart, Search, SearchX, Sparkles, X } from "lucide-react"
 import * as React from "react"
 
-import { CATEGORY_INFO, LOCATIONS, VENDOR_CATEGORIES, type Vendor, type VendorCategory } from "@/modules/services/types"
-import { availabilityOn, getVendors, recommendFor } from "@/modules/services/vendors"
+import { CATEGORY_INFO, LOCATIONS, VENDOR_CATEGORIES, type MockEvent, type Vendor, type VendorCategory } from "@/modules/services/types"
+import { recommendFor } from "@/modules/services/recommend"
+import { AvailabilityProvider, useAvailability } from "./availability-context"
 import { EventPicker, prettyDate } from "./event-picker"
 import { useActiveEvent, useShortlist } from "./use-services-state"
 import { VendorCard } from "./vendor-card"
@@ -28,10 +29,18 @@ const SORTS = [
 
 const select = "toon-input cursor-pointer !py-2.5 !pr-9 appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%2329243B%22 stroke-width=%223%22 stroke-linecap=%22round%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[length:16px] bg-[right_0.8rem_center] bg-no-repeat"
 
-export function Explore() {
-  const all = React.useMemo(() => getVendors(), [])
-  const { events, event, setEventId } = useActiveEvent()
-  const shortlist = useShortlist()
+export function Explore(props: { vendors: Vendor[]; booked: Record<string, string[]>; events: MockEvent[]; favorites: string[] }) {
+  return (
+    <AvailabilityProvider booked={props.booked}>
+      <ExploreInner {...props} />
+    </AvailabilityProvider>
+  )
+}
+
+function ExploreInner({ vendors: all, events: eventList, favorites }: { vendors: Vendor[]; booked: Record<string, string[]>; events: MockEvent[]; favorites: string[] }) {
+  const availabilityOn = useAvailability()
+  const { events, event, setEventId } = useActiveEvent(eventList)
+  const shortlist = useShortlist(favorites)
 
   const [query, setQuery] = React.useState("")
   const [category, setCategory] = React.useState<VendorCategory | null>(null)
@@ -42,7 +51,7 @@ export function Explore() {
   const [sort, setSort] = React.useState("top")
   const [tab, setTab] = React.useState<"all" | "shortlist">("all")
 
-  const recs = React.useMemo(() => recommendFor(event, all, 8), [event, all])
+  const recs = React.useMemo(() => recommendFor(event, all, availabilityOn, 8), [event, all, availabilityOn])
 
   const results = React.useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -54,7 +63,7 @@ export function Explore() {
         (location === "all" || v.location === location) &&
         test(v.startingPrice) &&
         v.rating >= minRating &&
-        (!onlyFree || availabilityOn(v, event.date) === "available") &&
+        (!onlyFree || availabilityOn(v.id, event.date) === "available") &&
         (!q || `${v.name} ${v.tagline} ${v.location} ${CATEGORY_INFO[v.category].label}`.toLowerCase().includes(q)),
     )
     const by: Record<string, (a: Vendor, b: Vendor) => number> = {
@@ -65,7 +74,7 @@ export function Explore() {
     }
     return [...list].sort(by[sort])
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, query, category, location, band, minRating, onlyFree, sort, tab, event.date, shortlist.ids])
+  }, [all, query, category, location, band, minRating, onlyFree, sort, tab, event.date, shortlist.ids, availabilityOn])
 
   // Pagination: the page resets whenever the filters, sort or tab change (tracked by key, no effect needed).
   const filterKey = [query, category, location, band, minRating, onlyFree, sort, tab].join("|")

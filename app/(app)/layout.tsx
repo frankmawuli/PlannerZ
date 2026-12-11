@@ -1,4 +1,4 @@
-// import { redirect } from "next/navigation"
+import { redirect } from "next/navigation"
 
 import { Sidebar } from "@/components/app/sidebar"
 import { auth, signOut } from "@/lib/auth"
@@ -10,8 +10,7 @@ async function signOutAction() {
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await auth()
-  // TODO: re-enable the auth guard when done previewing
-  // if (!session?.user?.id) redirect("/login")
+  if (!session?.user?.id) redirect("/login")
 
   const email = session?.user?.email ?? ""
   const name = session?.user?.name ?? (email.split("@")[0] || "Guest")

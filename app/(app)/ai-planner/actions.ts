@@ -2,6 +2,8 @@
 
 import { z } from "zod"
 
+import { auth } from "@/lib/auth"
+import { saveCheckedOutPlan } from "@/modules/my-events/service"
 import { generatePlans } from "@/modules/planner/agent"
 import { CATEGORIES } from "@/modules/planner/types"
 import type { GenerationResult } from "@/modules/planner/types"
@@ -35,8 +37,15 @@ export async function generatePlansAction(raw: unknown): Promise<{ ok: true; res
   return { ok: true, result: generatePlans(parsed.data.config, parsed.data.selected) }
 }
 
-export async function confirmPlanAction(planId: "lean" | "recommended"): Promise<{ reference: string }> {
-  // DEV MOCK: the real version persists the event and plan (see modules/events/service.ts) and opens checkout.
-  await new Promise((r) => setTimeout(r, 700))
-  return { reference: `PP-${planId === "lean" ? "L" : "R"}${Math.random().toString(36).slice(2, 7).toUpperCase()}` }
+export async function confirmPlanAction(raw: unknown): Promise<{ ok: true; reference: string; planId: string } | { ok: false; error: string }> {
+  const parsed = inputSchema.extend({ planId: z.enum(["lean", "recommended"]) }).safeParse(raw)
+  if (!parsed.success) return { ok: false, error: "Some party details look off. Go back and check them." }
+  const session = await auth()
+  if (!session?.user?.id) return { ok: false, error: "Please sign in again to confirm your plan." }
+  // Prices are recomputed here from the catalogue; nothing about money is trusted from the browser.
+  const { plans } = generatePlans(parsed.data.config, parsed.data.selected)
+  const party = plans.find((p) => p.id === parsed.data.planId)
+  if (!party) return { ok: false, error: "That plan is no longer available." }
+  const saved = await saveCheckedOutPlan(session.user.id, parsed.data.config, party)
+  return { ok: true, reference: saved.reference, planId: saved.planId }
 }

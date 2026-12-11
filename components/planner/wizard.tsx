@@ -70,6 +70,9 @@ export function PlannerWizard() {
   const [agreed, setAgreed] = React.useState(false)
   const [confirming, setConfirming] = React.useState(false)
   const [reference, setReference] = React.useState<string | null>(null)
+  const [savedPlanId, setSavedPlanId] = React.useState<string | null>(null)
+  const [confirmError, setConfirmError] = React.useState<string | null>(null)
+  const [paying, setPaying] = React.useState(false)
 
   const errors: DetailErrors = showErrors ? validateDetails(config) : {}
   const inputsKey = JSON.stringify([config, items])
@@ -166,9 +169,15 @@ export function PlannerWizard() {
     }
     if (step === 4 && plan) {
       setConfirming(true)
-      const { reference } = await confirmPlanAction(plan.id)
-      setReference(reference)
+      const res = await confirmPlanAction({ config, selected: items.map((i) => ({ id: i.id, quantity: i.quantity })), planId: plan.id })
       setConfirming(false)
+      if (!res.ok) {
+        setConfirmError(res.error)
+        return
+      }
+      setConfirmError(null)
+      setReference(res.reference)
+      setSavedPlanId(res.planId)
       requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: "start" }))
       return
     }
@@ -178,8 +187,23 @@ export function PlannerWizard() {
   const reset = () => {
     runRef.current++
     setStep(0); setReached(0); setPicked(false); setItems([]); setResult(null); setSelectedId(null)
-    setAgreed(false); setReference(null); setShowErrors(false); setGeneratedKey("")
+    setAgreed(false); setReference(null); setSavedPlanId(null); setConfirmError(null); setPaying(false); setShowErrors(false); setGeneratedKey("")
     setConfig(configFor(TEMPLATE_BY_ID.get("birthday")!))
+  }
+
+  const pay = async () => {
+    if (!savedPlanId) return
+    setPaying(true)
+    setConfirmError(null)
+    try {
+      const res = await fetch("/api/payments/initialize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ planId: savedPlanId }) })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error ?? "Could not start payment")
+      window.location.href = json.authorizationUrl
+    } catch (e) {
+      setConfirmError(e instanceof Error ? e.message : "Could not start payment")
+      setPaying(false)
+    }
   }
 
   if (reference && plan) {
@@ -194,8 +218,9 @@ export function PlannerWizard() {
           {config.name} is locked in with the {plan.title.toLowerCase()}: {plan.items.length} items, {money(plan.total, config.currency)}.
         </p>
         <p className="mt-4 inline-block rounded-full border-2 border-plum bg-sun px-4 py-1.5 font-mono text-sm font-bold">{reference}</p>
+        {confirmError && <p role="alert" className="mt-4 text-sm font-semibold text-coral">{confirmError}</p>}
         <div className="mt-8 flex flex-wrap justify-center gap-4">
-          <Link href="/payments" className="toon-btn bg-coral">Proceed to checkout <ArrowRight className="size-5" aria-hidden /></Link>
+          <button type="button" disabled={paying || !savedPlanId} onClick={pay} className="toon-btn bg-coral">{paying ? "Redirecting to Paystack…" : <>Pay with Paystack <ArrowRight className="size-5" aria-hidden /></>}</button>
           <Link href="/dashboard" className="toon-btn bg-white">Back to dashboard</Link>
         </div>
         <button type="button" onClick={reset} className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-plum/70 underline underline-offset-4">
@@ -245,6 +270,7 @@ export function PlannerWizard() {
           />
         )}
         {step === 4 && plan && <StepReview config={config} plan={plan} agreed={agreed} onAgree={setAgreed} />}
+        {step === 4 && confirmError && <p role="alert" className="mt-4 text-sm font-semibold text-coral">{confirmError}</p>}
       </div>
 
       <div className="sticky bottom-0 z-20 mt-10 -mx-5 flex flex-wrap items-center justify-between gap-3 border-t-[2.5px] border-plum bg-cream/95 px-5 py-4 backdrop-blur sm:-mx-8 sm:px-8">

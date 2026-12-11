@@ -5,9 +5,9 @@ import Link from "next/link"
 import * as React from "react"
 
 import { money } from "@/components/planner/ui"
-import { CATEGORY_INFO, type Vendor } from "@/modules/services/types"
-import { availabilityOn } from "@/modules/services/vendors"
+import { CATEGORY_INFO, type MockEvent, type Vendor } from "@/modules/services/types"
 import { AvailabilityCalendar } from "./calendar"
+import { AvailabilityProvider, useAvailability } from "./availability-context"
 import { EventPicker, prettyDate } from "./event-picker"
 import { RequestDialog, type RequestMode } from "./request-dialog"
 import { useActiveEvent, useShortlist } from "./use-services-state"
@@ -22,9 +22,20 @@ function Stars({ value }: { value: number }) {
   )
 }
 
-export function VendorDetail({ vendor }: { vendor: Vendor }) {
-  const { events, event, setEventId } = useActiveEvent()
-  const shortlist = useShortlist()
+type DetailProps = { vendor: Vendor; events: MockEvent[]; favorites: string[]; booked: Record<string, string[]>; distribution: { stars: number; count: number }[] }
+
+export function VendorDetail(props: DetailProps) {
+  return (
+    <AvailabilityProvider booked={props.booked}>
+      <VendorDetailInner {...props} />
+    </AvailabilityProvider>
+  )
+}
+
+function VendorDetailInner({ vendor, events: eventList, favorites, distribution }: DetailProps) {
+  const availabilityOn = useAvailability()
+  const { events, event, hasEvent, setEventId } = useActiveEvent(eventList)
+  const shortlist = useShortlist(favorites)
   const [shot, setShot] = React.useState(0)
   const [pkgIdx, setPkgIdx] = React.useState(1)
   const [picked, setPicked] = React.useState<string | null>(null)
@@ -32,15 +43,12 @@ export function VendorDetail({ vendor }: { vendor: Vendor }) {
 
   const pkg = vendor.packages[pkgIdx]
   const checkDate = picked ?? event.date
-  const eventAvail = availabilityOn(vendor, event.date)
-  const checkAvail = availabilityOn(vendor, checkDate)
+  const eventAvail = availabilityOn(vendor.id, event.date)
+  const checkAvail = availabilityOn(vendor.id, checkDate)
   const info = CATEGORY_INFO[vendor.category]
 
-  const p5 = Math.min(0.9, (vendor.rating - 3.2) * 0.45)
-  const rest = 1 - p5
-  const shares = [p5, rest * 0.55, rest * 0.25, rest * 0.12, rest * 0.08]
-  const dist = shares.map((w, i) => ({ s: 5 - i, pct: Math.max(1, Math.round(w * 100)) }))
-  const distSum = dist.reduce((a, d) => a + d.pct, 0)
+  const dist = distribution.map((d) => ({ s: d.stars, count: d.count }))
+  const distMax = Math.max(1, ...dist.map((d) => d.count))
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 lg:py-10">
@@ -139,7 +147,7 @@ export function VendorDetail({ vendor }: { vendor: Vendor }) {
                 {dist.map((d) => (
                   <li key={d.s} className="flex items-center gap-2 text-xs font-bold">
                     <span className="w-3">{d.s}</span>
-                    <span className="h-3 flex-1 overflow-hidden rounded-full border-2 border-plum bg-cream"><span className="meter-fill block h-full w-full bg-sun" style={{ transform: `scaleX(${d.pct / distSum})` }} /></span>
+                    <span className="h-3 flex-1 overflow-hidden rounded-full border-2 border-plum bg-cream"><span className="meter-fill block h-full w-full bg-sun" style={{ transform: `scaleX(${d.count / distMax})` }} /></span>
                   </li>
                 ))}
               </ul>
@@ -167,7 +175,7 @@ export function VendorDetail({ vendor }: { vendor: Vendor }) {
         </section>
       </div>
 
-      <RequestDialog vendor={vendor} pkg={pkg} event={event} mode={mode} onClose={() => setMode(null)} />
+      <RequestDialog vendor={vendor} pkg={pkg} event={event} hasEvent={hasEvent} mode={mode} onClose={() => setMode(null)} />
     </main>
   )
 }

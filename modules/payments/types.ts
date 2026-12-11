@@ -1,4 +1,4 @@
-export type PaymentStatus = "paid" | "pending" | "refunded"
+export type PaymentStatus = "paid" | "pending" | "failed" | "refunded"
 
 export type Transaction = {
   id: string
@@ -16,7 +16,7 @@ export type MomoNetwork = "mtn" | "telecel" | "airteltigo"
 
 export type PaymentMethod =
   | { id: string; kind: "momo"; network: MomoNetwork; number: string; holder: string; isDefault: boolean }
-  | { id: string; kind: "card"; brand: "Visa" | "Mastercard"; last4: string; expiry: string; holder: string; isDefault: boolean }
+  | { id: string; kind: "card"; brand: string; last4: string; expiry: string; holder: string; isDefault: boolean }
 
 export const NETWORKS: Record<MomoNetwork, { label: string; color: string; text: string }> = {
   mtn: { label: "MTN MoMo", color: "#FFD166", text: "MTN" },

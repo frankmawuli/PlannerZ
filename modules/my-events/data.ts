@@ -17,6 +17,8 @@ export type SavedPlan = {
   checkedOutAt: string
   chosen: "lean" | "recommended"
   plan: PartyPlan
+  /** Set by the API: true once a successful payment exists for this plan. */
+  paid?: boolean
 }
 
 const iso = (offsetDays: number) => {

@@ -1,30 +1,29 @@
 "use client"
 
+import Link from "next/link"
 import { CheckCircle2, Clock, CreditCard, Download, Plus, RotateCcw, Smartphone, Star, Trash2 } from "lucide-react"
 import * as React from "react"
 
 import { money } from "@/components/planner/ui"
-import { getMockMethods, getMockTransactions } from "@/modules/payments/data"
-import { NETWORKS, type PaymentMethod, type PaymentStatus } from "@/modules/payments/types"
-import { AddMethodDialog } from "./add-method-dialog"
+import { useRouter } from "next/navigation"
+import { NETWORKS, type PaymentMethod, type PaymentStatus, type Transaction } from "@/modules/payments/types"
 import { downloadReceipt } from "./receipt"
 
 const EASE = "ease-[cubic-bezier(0.23,1,0.32,1)]"
 const STATUS: Record<PaymentStatus, { label: string; cls: string; Icon: typeof Clock }> = {
   paid: { label: "Paid", cls: "bg-mint", Icon: CheckCircle2 },
   pending: { label: "Pending", cls: "bg-sun", Icon: Clock },
+  failed: { label: "Failed", cls: "bg-coral", Icon: Clock },
   refunded: { label: "Refunded", cls: "bg-white", Icon: RotateCcw },
 }
-const FILTERS: ("all" | PaymentStatus)[] = ["all", "paid", "pending", "refunded"]
+const FILTERS: ("all" | PaymentStatus)[] = ["all", "paid", "pending", "failed", "refunded"]
 
-const dateLabel = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })
+const dateLabel = (iso: string) => new Date(iso).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })
 
-export function Payments() {
-  // DEV MOCK: transactions and methods are sample data held in memory.
-  const [transactions] = React.useState(getMockTransactions)
-  const [methods, setMethods] = React.useState<PaymentMethod[]>(getMockMethods)
+export function Payments({ transactions, methods: initialMethods, banner }: { transactions: Transaction[]; methods: PaymentMethod[]; banner: { status: string; reference: string } | null }) {
+  const router = useRouter()
+  const [methods, setMethods] = React.useState<PaymentMethod[]>(initialMethods)
   const [filter, setFilter] = React.useState<"all" | PaymentStatus>("all")
-  const [adding, setAdding] = React.useState(false)
   const [confirmId, setConfirmId] = React.useState<string | null>(null)
   const [downloaded, setDownloaded] = React.useState<string | null>(null)
 
@@ -32,13 +31,22 @@ export function Payments() {
   const shown = filter === "all" ? transactions : transactions.filter((t) => t.status === filter)
   const count = (f: "all" | PaymentStatus) => (f === "all" ? transactions.length : transactions.filter((t) => t.status === f).length)
 
-  const setDefault = (id: string) => setMethods((m) => m.map((x) => ({ ...x, isDefault: x.id === id })))
-  const remove = (id: string) => {
+  const setDefault = async (id: string) => {
+    const prev = methods
+    setMethods((m) => m.map((x) => ({ ...x, isDefault: x.id === id })))
+    const res = await fetch(`/api/payment-methods/${id}/default`, { method: "POST" })
+    if (!res.ok) setMethods(prev)
+  }
+  const remove = async (id: string) => {
+    const prev = methods
     setMethods((m) => {
       const rest = m.filter((x) => x.id !== id)
       return rest.length && !rest.some((x) => x.isDefault) ? rest.map((x, i) => ({ ...x, isDefault: i === 0 })) : rest
     })
     setConfirmId(null)
+    const res = await fetch(`/api/payment-methods/${id}`, { method: "DELETE" })
+    if (!res.ok) setMethods(prev)
+    else router.refresh()
   }
 
   const stats = [
@@ -53,6 +61,12 @@ export function Payments() {
         <h1 className="font-display text-4xl font-bold sm:text-5xl">Payments</h1>
         <p className="mt-2 max-w-xl text-lg text-plum/75">Deposits, invoices and refunds across every event, plus the ways you pay.</p>
       </header>
+
+      {banner && (
+        <p role="status" className={`toon-card mt-6 p-4 font-semibold ${banner.status === "paid" ? "bg-mint" : banner.status === "pending" ? "bg-sun" : "bg-coral"}`}>
+          {banner.status === "paid" ? `Payment received. Reference ${banner.reference}.` : banner.status === "pending" ? `Payment ${banner.reference} is still processing.` : `Payment ${banner.reference} did not go through. You have not been charged.`}
+        </p>
+      )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {stats.map((s, i) => (
@@ -102,17 +116,16 @@ export function Payments() {
             })}
           </ul>
         )}
-        <p className="mt-3 text-xs font-medium text-plum/55">Dev mode: sample transactions. Receipts download as plain text.</p>
       </section>
 
       <section aria-labelledby="pm-h" className="pop-in mt-12" style={{ ["--d" as string]: "280ms" }}>
         <div className="flex items-end justify-between gap-3">
           <h2 id="pm-h" className="font-display text-2xl font-bold">Payment methods</h2>
-          <button type="button" onClick={() => setAdding(true)} className="toon-btn flex items-center gap-1.5 bg-coral !px-4 !py-2 text-sm"><Plus className="size-4" aria-hidden />Add method</button>
+          <Link href="/my-events" className="toon-btn flex items-center gap-1.5 bg-coral !px-4 !py-2 text-sm"><Plus className="size-4" aria-hidden />Pay for an event</Link>
         </div>
 
         {methods.length === 0 ? (
-          <p className="toon-card mt-4 bg-white p-8 text-center font-medium text-plum/70">No saved methods. Add mobile money or a card to pay faster.</p>
+          <p className="toon-card mt-4 bg-white p-8 text-center font-medium text-plum/70">No saved methods yet. Cards and mobile money you pay with through Paystack are saved here for next time.</p>
         ) : (
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {methods.map((m) => {
@@ -152,7 +165,6 @@ export function Payments() {
         )}
       </section>
 
-      <AddMethodDialog open={adding} onClose={() => setAdding(false)} onAdd={(m) => setMethods((cur) => (cur.length ? [...cur, m] : [{ ...m, isDefault: true }]))} />
     </>
   )
 }

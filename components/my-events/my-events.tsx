@@ -6,7 +6,7 @@ import * as React from "react"
 
 import { money } from "@/components/planner/ui"
 import { CATEGORY_META, CATEGORIES } from "@/modules/planner/types"
-import { getMockMyEvents, type SavedPlan } from "@/modules/my-events/data"
+import type { SavedPlan } from "@/modules/my-events/data"
 
 const EASE = "ease-[cubic-bezier(0.23,1,0.32,1)]"
 const FILTERS = ["all", "upcoming", "past"] as const
@@ -19,9 +19,7 @@ const todayIso = () => {
 const dateLabel = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
 const shortDate = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })
 
-export function MyEvents() {
-  // DEV MOCK: sample checked-out plans.
-  const [plans] = React.useState(getMockMyEvents)
+export function MyEvents({ plans }: { plans: SavedPlan[] }) {
   const [today] = React.useState(todayIso)
   const [filter, setFilter] = React.useState<Filter>("all")
   const [query, setQuery] = React.useState("")
@@ -193,9 +191,36 @@ function PlanDialog({ p, open, onClose }: { p: SavedPlan | null; open: boolean; 
               <p className="font-display text-3xl font-bold tabular-nums">{money(p.plan.total, p.currency)}</p>
             </div>
           </div>
-          <Link href="/ai-planner" className="toon-btn mt-5 flex w-full bg-sun !py-2.5 !text-base">Plan something similar</Link>
+          <PayButton p={p} />
+          <Link href="/ai-planner" className="toon-btn mt-3 flex w-full bg-sun !py-2.5 !text-base">Plan something similar</Link>
         </div>
       )}
     </dialog>
+  )
+}
+
+/** Starts a Paystack checkout for the plan; the server decides the amount. */
+function PayButton({ p }: { p: SavedPlan }) {
+  const [busy, setBusy] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+  if (p.paid) return <p className="mt-5 rounded-2xl border-2 border-plum bg-mint px-4 py-2.5 text-center font-display font-bold">Paid</p>
+  const pay = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await fetch("/api/payments/initialize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ planId: p.id }) })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error ?? "Could not start payment")
+      window.location.href = json.authorizationUrl
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not start payment")
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="mt-5">
+      <button type="button" onClick={pay} disabled={busy} className="toon-btn flex w-full bg-coral !py-2.5 !text-base">{busy ? "Redirecting to Paystack…" : `Pay ${money(p.plan.total, p.currency)} with Paystack`}</button>
+      {error && <p role="alert" className="mt-2 text-center text-sm font-semibold text-coral">{error}</p>}
+    </div>
   )
 }

@@ -12,7 +12,7 @@ export const CATEGORY_INFO: Record<VendorCategory, { label: string; plural: stri
 
 export const LOCATIONS = ["Accra", "Kumasi", "Tema", "Takoradi", "Cape Coast"] as const
 
-export type VendorPackage = { name: string; price: number; blurb: string; includes: string[]; popular?: boolean }
+export type VendorPackage = { id?: string; name: string; price: number; blurb: string; includes: string[]; popular?: boolean }
 export type VendorReview = { author: string; rating: number; text: string; when: string }
 
 export type Vendor = {

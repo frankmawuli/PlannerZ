@@ -9,11 +9,12 @@ import { prettyDate } from "./event-picker"
 
 export type RequestMode = "quote" | "book"
 
-export function RequestDialog({ vendor, pkg, event, mode, onClose }: { vendor: Vendor; pkg: VendorPackage; event: MockEvent; mode: RequestMode | null; onClose: () => void }) {
+export function RequestDialog({ vendor, pkg, event, hasEvent, mode, onClose }: { vendor: Vendor; pkg: VendorPackage; event: MockEvent; hasEvent: boolean; mode: RequestMode | null; onClose: () => void }) {
   const ref = React.useRef<HTMLDialogElement>(null)
   const [message, setMessage] = React.useState("")
   const [sent, setSent] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     const d = ref.current
@@ -25,13 +26,30 @@ export function RequestDialog({ vendor, pkg, event, mode, onClose }: { vendor: V
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true)
-    // DEV MOCK: the real version posts a quote request / booking to the marketplace API.
-    await new Promise((r) => setTimeout(r, 700))
-    setSent(`${mode === "book" ? "BK" : "QT"}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`)
-    setBusy(false)
+    setError(null)
+    try {
+      const res = await fetch("/api/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: mode === "book" ? "booking" : "quote",
+          vendorId: vendor.id,
+          packageId: pkg.id,
+          ...(hasEvent ? { eventId: event.id } : { eventDate: event.date, guestCount: event.guests }),
+          message: message.trim() || undefined,
+        }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error ?? "Could not send your request")
+      setSent(json.reference)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send your request")
+    } finally {
+      setBusy(false)
+    }
   }
 
-  const close = () => { onClose(); setTimeout(() => { setSent(null); setMessage("") }, 250) }
+  const close = () => { onClose(); setTimeout(() => { setSent(null); setMessage(""); setError(null) }, 250) }
   const book = mode === "book"
 
   return (
@@ -48,7 +66,6 @@ export function RequestDialog({ vendor, pkg, event, mode, onClose }: { vendor: V
             <p className="text-plum/80">{vendor.name} will reply {vendor.responseTime.toLowerCase()}. We&apos;ll notify you here.</p>
             <p className="rounded-full border-2 border-plum bg-sun px-4 py-1 font-mono text-sm font-bold">{sent}</p>
             <button type="button" onClick={() => ref.current?.close()} className="toon-btn mt-2 bg-coral">Done</button>
-            <p className="text-xs font-medium text-plum/50">Dev mode: nothing was actually sent.</p>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-5 flex flex-col gap-4">
@@ -62,7 +79,8 @@ export function RequestDialog({ vendor, pkg, event, mode, onClose }: { vendor: V
               <label htmlFor="req-msg" className="mb-1.5 block text-sm font-semibold">{book ? "Anything the vendor should know? (optional)" : "What do you need?"}</label>
               <textarea id="req-msg" rows={4} required={!book} value={message} onChange={(e) => setMessage(e.target.value)} className="toon-input resize-none" placeholder={`${event.guests} guests, ${event.type.toLowerCase()}. Tell ${vendor.name.split(" ")[0]} about your plans…`} />
             </div>
-            <button type="submit" aria-disabled={busy} className="toon-btn w-full bg-coral">{busy ? "Sending…" : book ? "Send booking request" : "Send quote request"}</button>
+            {error && <p role="alert" className="text-sm font-semibold text-coral">{error}</p>}
+            <button type="submit" disabled={busy} className="toon-btn w-full bg-coral">{busy ? "Sending…" : book ? "Send booking request" : "Send quote request"}</button>
             <p className="text-center text-xs font-medium text-plum/60">{book ? "You won't be charged yet. The vendor confirms first." : "Free and no obligation."}</p>
           </form>
         )}

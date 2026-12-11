@@ -3,12 +3,13 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import * as React from "react"
 
-import { availabilityOn } from "@/modules/services/vendors"
+import { useAvailability } from "./availability-context"
 import type { Vendor } from "@/modules/services/types"
 
 const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`
 
 export function AvailabilityCalendar({ vendor, eventDate, picked, onPick }: { vendor: Vendor; eventDate: string; picked: string; onPick: (iso: string) => void }) {
+  const availabilityOn = useAvailability()
   const start = new Date(`${eventDate}T00:00:00`)
   const [cursor, setCursor] = React.useState({ y: start.getFullYear(), m: start.getMonth() })
   const first = new Date(cursor.y, cursor.m, 1)
@@ -36,7 +37,7 @@ export function AvailabilityCalendar({ vendor, eventDate, picked, onPick }: { ve
         {Array.from({ length: days }, (_, i) => {
           const d = i + 1
           const key = iso(cursor.y, cursor.m, d)
-          const a = availabilityOn(vendor, key)
+          const a = availabilityOn(vendor.id, key)
           const isEvent = key === eventDate
           const isPicked = key === picked
           return (

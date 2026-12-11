@@ -40,3 +40,16 @@ export async function requireUser() {
   if (!session?.user?.id) throw new HttpError(401, "Authentication required");
   return { id: session.user.id, email: session.user.email ?? null };
 }
+
+export async function requireAdmin() {
+  const user = await requireUser();
+  const row = await prisma.user.findUnique({ where: { id: user.id }, select: { role: true } });
+  if (row?.role !== "admin") throw new HttpError(403, "Admin access required");
+  return user;
+}
+
+/** Returns the signed-in user id, or null for anonymous visitors (public endpoints). */
+export async function optionalUserId() {
+  const session = await auth();
+  return session?.user?.id ?? null;
+}

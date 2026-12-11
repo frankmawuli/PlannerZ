@@ -1,20 +1,19 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 import { VendorDetail } from "@/components/services/vendor-detail"
-import { getVendor, getVendors } from "@/modules/services/vendors"
-
-export function generateStaticParams() {
-  return getVendors().map((v) => ({ id: v.id }))
-}
+import { auth } from "@/lib/auth"
+import { getVendorName, loadVendorPage } from "@/modules/services/queries"
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const v = getVendor((await params).id)
-  return { title: v ? `${v.name} · PartyPlanner` : "Vendor · PartyPlanner" }
+  const name = await getVendorName((await params).id)
+  return { title: name ? `${name} · PartyPlanner` : "Vendor · PartyPlanner" }
 }
 
 export default async function VendorPage({ params }: { params: Promise<{ id: string }> }) {
-  const vendor = getVendor((await params).id)
-  if (!vendor) notFound()
-  return <VendorDetail vendor={vendor} />
+  const session = await auth()
+  if (!session?.user?.id) redirect("/login")
+  const data = await loadVendorPage(session.user.id, (await params).id)
+  if (!data) notFound()
+  return <VendorDetail vendor={data.vendor} events={data.events} favorites={data.favorites} booked={data.booked} distribution={data.distribution} />
 }

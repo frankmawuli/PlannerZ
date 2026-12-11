@@ -9,6 +9,9 @@ const schema = z.object({
   GOOGLE_AI_API_KEY: z.string().optional(),
   HUGGINGFACE_API_KEY: z.string().optional(),
   OPENROUTER_API_KEY: z.string().optional(),
+  PAYSTACK_SECRET_KEY: z.string().optional(),
+  PAYSTACK_PUBLIC_KEY: z.string().optional(),
+  APP_URL: z.string().url().default("http://localhost:3000"),
   GENERATION_RATE_LIMIT: z.coerce.number().int().positive().default(5),
   GENERATION_RATE_WINDOW_SECONDS: z.coerce.number().int().positive().default(3600),
 });

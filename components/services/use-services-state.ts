@@ -3,28 +3,45 @@
 import * as React from "react"
 
 import { readLocal, subscribeLocal, writeLocal } from "@/lib/local-store"
-import { getMockEvents } from "@/modules/services/vendors"
+import type { MockEvent } from "@/modules/services/types"
 
-const SHORTLIST_KEY = "pp:shortlist"
 const EVENT_KEY = "pp:active-event"
 
-export function useShortlist() {
-  const raw = React.useSyncExternalStore(subscribeLocal, () => readLocal(SHORTLIST_KEY), () => null)
-  const ids = React.useMemo<string[]>(() => {
+/** Shortlist backed by /api/favorites. Updates instantly and rolls back if the request fails. */
+export function useShortlist(initial: string[]) {
+  const [ids, setIds] = React.useState(initial)
+  const toggle = async (id: string) => {
+    const had = ids.includes(id)
+    setIds((cur) => (had ? cur.filter((x) => x !== id) : [...cur, id]))
     try {
-      const v = raw ? JSON.parse(raw) : []
-      return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []
+      const res = await fetch(had ? `/api/favorites?vendorId=${encodeURIComponent(id)}` : "/api/favorites", {
+        method: had ? "DELETE" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: had ? undefined : JSON.stringify({ vendorId: id }),
+      })
+      if (!res.ok) throw new Error("favorite failed")
     } catch {
-      return []
+      setIds((cur) => (had ? [...cur, id] : cur.filter((x) => x !== id)))
     }
-  }, [raw])
-  const toggle = (id: string) => writeLocal(SHORTLIST_KEY, JSON.stringify(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
+  }
   return { ids, has: (id: string) => ids.includes(id), toggle }
 }
 
-export function useActiveEvent() {
-  const events = React.useMemo(() => getMockEvents(), [])
-  const id = React.useSyncExternalStore(subscribeLocal, () => readLocal(EVENT_KEY), () => null)
-  const event = events.find((e) => e.id === id) ?? events[0]
-  return { events, event, setEventId: (v: string) => writeLocal(EVENT_KEY, v) }
+const NO_EVENT: MockEvent = {
+  id: "none",
+  name: "No event yet",
+  type: "Party",
+  date: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
+  location: "Accra",
+  budget: 10000,
+  guests: 50,
+  needs: [],
 }
+
+export function useActiveEvent(events: MockEvent[]) {
+  const id = React.useSyncExternalStore(subscribeLocal, () => readLocal(EVENT_KEY), () => null)
+  const event = events.find((e) => e.id === id) ?? events[0] ?? NO_EVENT
+  const list = events.length ? events : [NO_EVENT]
+  return { events: list, event, hasEvent: events.length > 0, setEventId: (v: string) => writeLocal(EVENT_KEY, v) }
+}
+

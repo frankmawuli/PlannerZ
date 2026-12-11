@@ -1,11 +1,10 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-// import { redirect } from "next/navigation"
+import { redirect } from "next/navigation"
 
 import { Balloon, Gift, PartyHat, Sparkle, Star } from "@/components/landing/art"
 import { auth } from "@/lib/auth"
 import { TEMPLATES } from "@/modules/planner/templates"
-import { getMockDashboardData } from "@/modules/dashboard/mock"
 import { getDashboardData, type DashboardData } from "@/modules/dashboard/queries"
 
 export const metadata: Metadata = { title: "Dashboard · PartyPlanner" }
@@ -112,12 +111,9 @@ function Banner({ f }: { f: NonNullable<DashboardData["featured"]> }) {
 
 export default async function DashboardPage() {
   const session = await auth()
-  // TODO: re-enable the auth guard when done previewing
-  // if (!session?.user?.id) redirect("/login")
+  if (!session?.user?.id) redirect("/login")
 
-  const userId = session?.user?.id
-  // DEV MOCK: no session (guard off) shows sample data so the populated layout is visible.
-  const data: DashboardData = userId ? await getDashboardData(userId) : getMockDashboardData()
+  const data: DashboardData = await getDashboardData(session.user.id)
   const firstName = (session?.user?.name ?? session?.user?.email ?? "Ama").split(/[ @]/)[0]
   const f = data.featured
   const plan = f?.plan ?? null
