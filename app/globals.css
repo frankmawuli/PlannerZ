@@ -127,3 +127,270 @@
     @apply font-sans;
     }
 }
+
+/* ---------- Landing page: toon system ---------- */
+@theme inline {
+    --font-display: var(--font-fredoka);
+    --font-body: var(--font-poppins);
+    --color-coral: #FF4D6D;
+    --color-grape: #7B61FF;
+    --color-sun: #FFD166;
+    --color-mint: #06D6A0;
+    --color-cream: #FFF8F3;
+    --color-plum: #29243B;
+}
+
+.landing {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ink: #29243B;
+    background: #FFF8F3;
+    color: #29243B;
+    font-family: var(--font-poppins), system-ui, sans-serif;
+    background-image: radial-gradient(rgba(41, 36, 59, 0.09) 1.5px, transparent 1.5px);
+    background-size: 26px 26px;
+    overflow-x: clip;
+}
+
+.toon-card {
+    border: 2.5px solid var(--ink);
+    border-radius: 28px;
+    box-shadow: 6px 6px 0 var(--ink);
+}
+
+.toon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    box-shadow: 0 5px 0 var(--ink);
+    padding: 0.8rem 1.6rem;
+    font-family: var(--font-fredoka), sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    color: var(--ink);
+    transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+    cursor: pointer;
+}
+.toon-btn:active {
+    transform: translateY(4px) scale(0.98);
+    box-shadow: 0 1px 0 var(--ink);
+}
+.toon-btn:focus-visible,
+.landing a:focus-visible {
+    outline: 3px solid #7B61FF;
+    outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+    .toon-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 7px 0 var(--ink);
+    }
+    .toon-btn:hover:active {
+        transform: translateY(4px) scale(0.98);
+        box-shadow: 0 1px 0 var(--ink);
+    }
+    .toon-lift {
+        transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+    }
+    .toon-lift:hover {
+        transform: translate(-2px, -2px) rotate(var(--tilt, 0deg));
+        box-shadow: 9px 9px 0 var(--ink);
+    }
+}
+
+/* entrance: one choreographed stagger, transitions via keyframes only on first paint */
+@keyframes toon-pop {
+    from { opacity: 0; transform: translateY(14px) scale(0.96); filter: blur(3px); }
+    to { opacity: 1; transform: none; filter: blur(0); }
+}
+.pop-in {
+    opacity: 0;
+    animation: toon-pop 520ms var(--ease-out) forwards;
+    animation-delay: var(--d, 0ms);
+}
+
+@keyframes toon-bob {
+    0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+    50% { transform: translateY(-10px) rotate(calc(var(--r, 0deg) + 2deg)); }
+}
+.bob {
+    animation: toon-bob var(--t, 5s) ease-in-out infinite;
+    animation-delay: var(--d, 0ms);
+}
+
+@keyframes toon-marquee {
+    to { transform: translateX(-50%); }
+}
+.marquee-track {
+    display: flex;
+    width: max-content;
+    animation: toon-marquee 38s linear infinite;
+}
+
+@keyframes toon-fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+.bar-fill {
+    transform-origin: left;
+    animation: toon-fill 900ms var(--ease-out) both;
+    animation-delay: var(--d, 300ms);
+}
+
+/* scroll reveal */
+.reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 500ms var(--ease-out), transform 500ms var(--ease-out);
+    transition-delay: var(--d, 0ms);
+}
+.reveal[data-in="true"] {
+    opacity: 1;
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bob, .marquee-track { animation: none; }
+    .pop-in { animation: toon-fade 200ms ease forwards; }
+    .reveal { transform: none; }
+    .bar-fill { animation: none; }
+    @keyframes toon-fade { from { opacity: 0; } to { opacity: 1; } }
+}
+
+/* ---------- Auth forms ---------- */
+.toon-input {
+    width: 100%;
+    border: 2.5px solid var(--ink);
+    border-radius: 16px;
+    background: #fff;
+    padding: 0.8rem 1rem;
+    font-size: 16px; /* 16px stops iOS from zooming on focus */
+    font-weight: 500;
+    color: var(--ink);
+    box-shadow: 0 3px 0 var(--ink);
+    transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), background-color 160ms ease;
+    outline: none;
+}
+.toon-input::placeholder { color: rgba(41, 36, 59, 0.38); }
+.toon-input:focus {
+    background: #fffdf7;
+    transform: translateY(1px);
+    box-shadow: 0 2px 0 var(--ink), 0 0 0 4px rgba(123, 97, 255, 0.35);
+}
+.toon-input[aria-invalid="true"] {
+    background: #fff1f3;
+    box-shadow: 0 3px 0 #FF4D6D;
+    border-color: #FF4D6D;
+}
+
+.field-error {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 200ms var(--ease-out), opacity 200ms var(--ease-out);
+    @starting-style { grid-template-rows: 0fr; opacity: 0; }
+}
+.field-error > p { overflow: hidden; }
+
+@keyframes toon-spin { to { transform: rotate(360deg); } }
+.spinner {
+    width: 1.1rem; height: 1.1rem;
+    border: 3px solid rgba(41, 36, 59, 0.25);
+    border-top-color: var(--ink);
+    border-radius: 999px;
+    animation: toon-spin 600ms linear infinite;
+}
+
+/* ---------- App shell ---------- */
+.nav-link {
+    transition: background-color 150ms ease, transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+.nav-link:active { transform: scale(0.97); }
+
+.sidebar {
+    transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1), visibility 300ms;
+}
+@media (max-width: 1023.98px) {
+    .sidebar[data-open="false"] { transform: translateX(-100%); visibility: hidden; }
+    .sidebar[data-open="true"] { transform: none; box-shadow: 8px 0 0 var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sidebar { transition: visibility 0s, opacity 200ms ease; }
+}
+
+/* ---------- Planner ---------- */
+@keyframes step-in {
+    from { opacity: 0; transform: translateX(calc(var(--dx, 1) * 28px)); filter: blur(2px); }
+    to { opacity: 1; transform: none; filter: blur(0); }
+}
+.step-in { animation: step-in 280ms var(--ease-out) both; }
+
+@keyframes line-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+.line-in { animation: line-in 220ms var(--ease-out) both; }
+
+.meter-fill {
+    transform-origin: left;
+    transition: transform 400ms var(--ease-out), background-color 200ms ease;
+}
+
+@keyframes blink { 50% { opacity: 0; } }
+.caret { animation: blink 1s steps(1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+    .step-in { animation: toon-fade 150ms ease both; }
+    .line-in { animation: none; }
+    .caret { animation: none; }
+}
+
+/* ---------- Explore services ---------- */
+@keyframes heart-pop {
+    0% { transform: scale(0.7); }
+    55% { transform: scale(1.22); }
+    100% { transform: scale(1); }
+}
+.heart[aria-pressed="true"] svg { animation: heart-pop 320ms var(--ease-out); }
+
+.snap-row {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 4px 4px 14px;
+    margin: -4px;
+}
+.snap-row::-webkit-scrollbar { display: none; }
+.snap-row > * { scroll-snap-align: start; flex: 0 0 auto; }
+
+dialog.toon-dialog {
+    border: 3px solid var(--ink);
+    border-radius: 28px;
+    box-shadow: 8px 8px 0 var(--ink);
+    background: #FFF8F3;
+    color: var(--ink);
+    padding: 0;
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: calc(100svh - 2rem);
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), overlay 200ms allow-discrete, display 200ms allow-discrete;
+}
+dialog.toon-dialog[open] { opacity: 1; transform: none; }
+/* Hide the scrollbar; content still scrolls with wheel, touch and keys. */
+dialog.toon-dialog { scrollbar-width: none; }
+dialog.toon-dialog::-webkit-scrollbar { display: none; }
+@starting-style { dialog.toon-dialog[open] { opacity: 0; transform: scale(0.96) translateY(8px); } }
+dialog.toon-dialog::backdrop {
+    background: rgba(41, 36, 59, 0);
+    transition: background-color 200ms ease, overlay 200ms allow-discrete, display 200ms allow-discrete;
+}
+dialog.toon-dialog[open]::backdrop { background: rgba(41, 36, 59, 0.45); }
+@starting-style { dialog.toon-dialog[open]::backdrop { background: rgba(41, 36, 59, 0); } }
+@media (prefers-reduced-motion: reduce) {
+    dialog.toon-dialog { transform: none; transition: opacity 150ms ease, overlay 150ms allow-discrete, display 150ms allow-discrete; }
+}
