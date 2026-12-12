@@ -4,8 +4,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { HttpError } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { planInclude } from "@/modules/events/plan-include";
-import type { PartyPlan, PlannerConfig } from "@/modules/planner/types";
-import type { SavedPlan } from "@/modules/my-events/data";
+import type { SavedPlan } from "@/modules/my-events/types";
 import { CATALOGUE_BY_ID } from "@/modules/planner/catalogue";
 import { TEMPLATE_BY_ID } from "@/modules/planner/templates";
 
@@ -19,9 +18,13 @@ export async function confirmPlan(userId: string, planId: string, input: z.infer
   const plan = await prisma.plan.findUnique({ where: { id: planId }, include: { event: { select: { userId: true } } } });
   if (!plan || plan.event.userId !== userId) throw new HttpError(404, "Plan not found");
   if (plan.reference) return { id: plan.id, reference: plan.reference, checkedOutAt: plan.checkedOutAt, chosen: plan.chosen };
+  const run = await prisma.generationRun.findUnique({ where: { id: plan.runId }, select: { inputSnapshot: true } });
+  const variant = (run?.inputSnapshot as { variant?: string } | null)?.variant;
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
-      const updated = await prisma.plan.update({ where: { id: planId }, data: { reference: newReference(), checkedOutAt: new Date(), chosen: input.chosen } });
+      const updated = await prisma.plan.update({ where: { id: planId }, data: { reference: newReference(), checkedOutAt: new Date(), chosen: variant ?? input.chosen } });
+      // The wizard builds a lean and a recommended draft; the one not chosen is discarded.
+      if (variant) await prisma.generationRun.deleteMany({ where: { eventId: plan.eventId, id: { not: plan.runId }, plan: { reference: null } } });
       return { id: updated.id, reference: updated.reference!, checkedOutAt: updated.checkedOutAt, chosen: updated.chosen };
     } catch (e) {
       if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
@@ -113,63 +116,4 @@ export async function getMyEvent(userId: string, id: string) {
   const p = await prisma.plan.findUnique({ where: { id }, include });
   if (!p || p.event.userId !== userId || !p.reference) throw new HttpError(404, "Event not found");
   return toSavedPlan(p);
-}
-
-const minutes = (hhmm: string) => {
-  const [h, m] = hhmm.split(":").map(Number);
-  return h * 60 + m;
-};
-
-/** Persists a planner result as an event + confirmed plan (checkout step of the AI planner wizard). */
-export async function saveCheckedOutPlan(userId: string, config: PlannerConfig, party: PartyPlan) {
-  const knownIds = new Set((await prisma.catalogueItem.findMany({ select: { id: true } })).map((c) => c.id));
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const reference = newReference();
-    try {
-      return await prisma.$transaction(async (tx) => {
-        const event = await tx.event.create({
-          data: {
-            userId,
-            name: config.name,
-            eventType: config.eventType,
-            location: config.location,
-            guestCount: config.guests,
-            budget: config.budget,
-            currency: config.currency,
-            theme: config.templateId,
-            eventDate: new Date(`${config.date}T00:00:00.000Z`),
-            startTime: config.startTime,
-            durationMin: config.durationMin,
-            notes: config.notes || null,
-          },
-        });
-        const session = await tx.planningSession.create({ data: { eventId: event.id } });
-        const run = await tx.generationRun.create({
-          data: { eventId: event.id, sessionId: session.id, userId, status: "completed", idempotencyKey: `planner:${reference}`, inputSnapshot: { source: "planner-wizard", config }, attempts: 1, model: "planner", startedAt: new Date(), finishedAt: new Date() },
-        });
-        const plan = await tx.plan.create({
-          data: {
-            eventId: event.id,
-            runId: run.id,
-            version: 1,
-            summary: party.summary,
-            estimatedTotal: party.total,
-            budgetVariance: party.variance,
-            withinBudget: party.withinBudget,
-            currency: config.currency,
-            reference,
-            checkedOutAt: new Date(),
-            chosen: party.id,
-            allocations: { create: party.allocations.map((a) => ({ category: a.category, amount: a.amount, rationale: "Planner allocation", source: "planner" })) },
-            activities: { create: party.activities.map((a, i) => ({ sortOrder: i, title: a.title, description: a.title, startTime: a.start, endTime: a.end, durationMin: Math.max(0, minutes(a.end) - minutes(a.start)) })) },
-            items: { create: party.items.filter((l) => knownIds.has(l.id)).map((l) => ({ catalogueItemId: l.id, quantity: l.quantity, unitPrice: l.unitPrice, lineTotal: l.lineTotal, notes: l.reason })) },
-          },
-        });
-        return { planId: plan.id, eventId: event.id, reference };
-      });
-    } catch (e) {
-      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
-    }
-  }
-  throw new HttpError(500, "Could not allocate a reference");
 }

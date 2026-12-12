@@ -12,8 +12,8 @@ const ERRORS: Record<string, string> = {
   AccessDenied: "Access denied. Please try another account.",
 }
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; verified?: string }> }) {
+  const { error, verified } = await searchParams
   const initialError = error ? (ERRORS[error] ?? "Something went wrong signing you in. Please try again.") : undefined
 
   return (
@@ -29,6 +29,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </>
       }
     >
+      {verified && <p role="status" className="toon-card mb-4 bg-mint p-3 text-sm font-semibold">Email verified! Log in to get started.</p>}
       <LoginForm initialError={initialError} />
     </AuthShell>
   )

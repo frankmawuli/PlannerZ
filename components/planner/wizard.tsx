@@ -1,14 +1,13 @@
 "use client"
 
-import { ArrowLeft, ArrowRight, FlaskConical, PartyPopper, RotateCcw } from "lucide-react"
+import { ArrowLeft, ArrowRight, PartyPopper, RotateCcw } from "lucide-react"
 import Link from "next/link"
 import * as React from "react"
 
-import { confirmPlanAction, generatePlansAction } from "@/app/(app)/ai-planner/actions"
 import { Balloon, Gift, Star } from "@/components/landing/art"
-import { PLANNER_USE_MOCKS, starterItems } from "@/modules/planner/agent"
+import { starterItems } from "@/modules/planner/starter"
 import { TEMPLATE_BY_ID, type PartyTemplate } from "@/modules/planner/templates"
-import type { GenerationResult, PartyPlan, PlannerConfig, SelectedItem, ToolCall } from "@/modules/planner/types"
+import type { PartyPlan, PlannerConfig, SelectedItem, ToolCall } from "@/modules/planner/types"
 import { StepCompare, type Phase } from "./step-compare"
 import { StepDetails, validateDetails, type DetailErrors } from "./step-details"
 import { StepItems } from "./step-items"
@@ -43,6 +42,15 @@ function configFor(t: PartyTemplate, prev?: PlannerConfig): PlannerConfig {
 
 const seedKeyOf = (c: PlannerConfig) => JSON.stringify([c.templateId, c.services, c.essentials, c.guests, c.durationMin])
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const POLL_MS = 1500
+const MAX_POLLS = Math.ceil((4 * 60 * 1000) / POLL_MS)
+
+type GenResult = { plans: [PartyPlan, PartyPlan]; trace: ToolCall[]; eventId: string }
+type RunView = { variant: "lean" | "recommended"; status: "queued" | "generating" | "completed" | "failed"; errorMessage: string | null; trace: ToolCall[]; plan: PartyPlan | null }
+
+async function readJson(res: Response) {
+  return res.json().catch(() => ({}))
+}
 
 export function PlannerWizard() {
   const topRef = React.useRef<HTMLDivElement>(null)
@@ -60,9 +68,9 @@ export function PlannerWizard() {
   const [itemsNote, setItemsNote] = React.useState("")
 
   const [phase, setPhase] = React.useState<Phase>("running")
-  const [result, setResult] = React.useState<GenerationResult | null>(null)
+  const [result, setResult] = React.useState<GenResult | null>(null)
+  const draftEventRef = React.useRef<string | null>(null)
   const [trace, setTrace] = React.useState<ToolCall[]>([])
-  const [revealed, setRevealed] = React.useState(0)
   const [genError, setGenError] = React.useState<string>()
   const [generatedKey, setGeneratedKey] = React.useState("")
   const [selectedId, setSelectedId] = React.useState<PartyPlan["id"] | null>(null)
@@ -100,33 +108,48 @@ export function PlannerWizard() {
     const run = ++runRef.current
     setPhase("running")
     setResult(null)
-    setRevealed(0)
     setTrace([])
     setSelectedId(null)
     setGenError(undefined)
-    try {
-      const res = await generatePlansAction({ config: cfg, selected: sel })
+    const fail = (msg: string) => {
       if (run !== runRef.current) return
-      if (!res.ok) {
-        setGenError(res.error)
-        setPhase("error")
-        return
-      }
-      setTrace(res.result.trace)
-      for (let i = 1; i <= res.result.trace.length; i++) {
-        setRevealed(i)
-        await wait(260)
-        if (run !== runRef.current) return
-      }
-      await wait(250)
-      if (run !== runRef.current) return
-      setResult(res.result)
-      setGeneratedKey(key)
-      setPhase("done")
-    } catch {
-      if (run !== runRef.current) return
-      setGenError("We couldn't reach the planning agent. Please try again.")
+      setGenError(msg)
       setPhase("error")
+    }
+    try {
+      const start = await fetch("/api/planner/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId: crypto.randomUUID(), replaceEventId: draftEventRef.current ?? undefined, config: cfg, selected: sel }),
+      })
+      const started = await readJson(start)
+      if (run !== runRef.current) return
+      if (!start.ok) return fail(started.error ?? "We couldn't start the planning agent. Please try again.")
+      const eventId = started.eventId as string
+      draftEventRef.current = eventId
+
+      for (let attempt = 0; attempt < MAX_POLLS; attempt++) {
+        const res = await fetch(`/api/planner/generate/${eventId}`, { cache: "no-store" })
+        const body = await readJson(res)
+        if (run !== runRef.current) return
+        if (!res.ok) return fail(body.error ?? "We lost track of your plans. Please try again.")
+        const runs = body.runs as RunView[]
+        setTrace(runs.flatMap((r) => r.trace.map((t) => ({ ...t, tool: `${r.variant}: ${t.tool}` }))))
+        if (body.status === "failed") return fail(runs.find((r) => r.errorMessage)?.errorMessage ?? "The planning agent could not finish your plans.")
+        if (body.status === "completed") {
+          const lean = runs.find((r) => r.variant === "lean")?.plan
+          const rec = runs.find((r) => r.variant === "recommended")?.plan
+          if (!lean || !rec) return fail("The agent returned an incomplete result. Please try again.")
+          setResult({ plans: [lean, rec], trace: runs.flatMap((r) => r.trace.map((t) => ({ ...t, tool: `${r.variant}: ${t.tool}` }))), eventId })
+          setGeneratedKey(key)
+          setPhase("done")
+          return
+        }
+        await wait(POLL_MS)
+      }
+      fail("Planning is taking longer than expected. Please try again.")
+    } catch {
+      fail("We couldn't reach the planning agent. Please try again.")
     }
   }
 
@@ -169,15 +192,20 @@ export function PlannerWizard() {
     }
     if (step === 4 && plan) {
       setConfirming(true)
-      const res = await confirmPlanAction({ config, selected: items.map((i) => ({ id: i.id, quantity: i.quantity })), planId: plan.id })
-      setConfirming(false)
-      if (!res.ok) {
-        setConfirmError(res.error)
+      try {
+        const res = await fetch(`/api/plans/${plan.planId}/confirm`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chosen: plan.id }) })
+        const body = await readJson(res)
+        if (!res.ok) throw new Error(body.error ?? "We couldn't confirm your plan. Please try again.")
+        setConfirmError(null)
+        setReference(body.plan.reference)
+        setSavedPlanId(body.plan.id)
+        draftEventRef.current = null
+      } catch (e) {
+        setConfirmError(e instanceof Error ? e.message : "We couldn't confirm your plan. Please try again.")
+        setConfirming(false)
         return
       }
-      setConfirmError(null)
-      setReference(res.reference)
-      setSavedPlanId(res.planId)
+      setConfirming(false)
       requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: "start" }))
       return
     }
@@ -226,7 +254,6 @@ export function PlannerWizard() {
         <button type="button" onClick={reset} className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-plum/70 underline underline-offset-4">
           <RotateCcw className="size-4" aria-hidden /> Plan another party
         </button>
-        {PLANNER_USE_MOCKS && <p className="mt-6 text-xs font-medium text-plum/50">Dev mode: nothing was saved and no payment was taken.</p>}
       </div>
     )
   }
@@ -238,11 +265,6 @@ export function PlannerWizard() {
           <p className="pop-in flex items-center gap-2 text-sm font-semibold text-plum/70">AI Planner</p>
           <h1 className="pop-in font-display text-4xl font-bold sm:text-5xl" style={{ ["--d" as string]: "40ms" }}>Plan your party</h1>
         </div>
-        {PLANNER_USE_MOCKS && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-dashed border-plum/60 bg-white px-3 py-1 text-xs font-bold">
-            <FlaskConical className="size-3.5" aria-hidden /> Dev mode · mock agent
-          </span>
-        )}
       </div>
 
       <Stepper step={step} reached={reached} onGo={go} />
@@ -259,7 +281,7 @@ export function PlannerWizard() {
         {step === 3 && (
           <StepCompare
             phase={phase}
-            shown={result ? result.trace : trace.slice(0, revealed)}
+            shown={result ? result.trace : trace}
             plans={result?.plans ?? null}
             selectedId={selectedId}
             guests={config.guests}

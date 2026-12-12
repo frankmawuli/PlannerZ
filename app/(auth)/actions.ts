@@ -4,7 +4,10 @@ import { Prisma } from "@/generated/prisma/client";
 import { AuthError } from "next-auth";
 import { headers } from "next/headers";
 
+import { redirect } from "next/navigation";
+
 import { signIn } from "@/lib/auth";
+import { sendVerificationEmail } from "@/lib/email-verification";
 import { loginSchema, signupSchema, type AuthFormState } from "@/lib/auth-schemas";
 import { HttpError } from "@/lib/http";
 import { hashPassword } from "@/lib/password";
@@ -43,6 +46,9 @@ export async function loginAction(_prev: AuthFormState, form: FormData): Promise
   } catch (error) {
     if (error instanceof HttpError) return { error: error.message, values };
     if (error instanceof AuthError) {
+      if ((error as AuthError & { code?: string }).code === "email_not_verified") {
+        redirect(`/verify-email?email=${encodeURIComponent(parsed.data.email)}&needed=1`);
+      }
       return { error: "That email and password don't match. Try again?", values };
     }
     throw error; // redirects must propagate
@@ -80,12 +86,25 @@ export async function signupAction(_prev: AuthFormState, form: FormData): Promis
   }
 
   try {
-    await signIn("credentials", { email, password, redirectTo: HOME });
-  } catch (error) {
-    if (error instanceof AuthError) return { error: "Account created! Please log in to continue.", values };
-    throw error;
+    await sendVerificationEmail(email, fullName);
+  } catch {
+    // Account exists; the user can request another email from the verify page.
   }
-  return {};
+  redirect(`/verify-email?email=${encodeURIComponent(email)}`);
+}
+
+export async function resendVerificationAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const email = str(form, "email").trim().toLowerCase();
+  try {
+    await enforceAuthLimit(`resend:${email}:${await clientIp()}`);
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (user && user.passwordHash && !user.emailVerified) await sendVerificationEmail(email, user.name);
+  } catch (error) {
+    if (error instanceof HttpError) return { error: error.message };
+    return { error: "We couldn't send the email. Please try again shortly." };
+  }
+  // Same answer whether or not the account exists.
+  return { values: { sent: "1" } };
 }
 
 export async function googleAction() {

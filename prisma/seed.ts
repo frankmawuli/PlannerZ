@@ -2,7 +2,8 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
 import { hashPassword } from "../lib/password";
-import { getMockMyEvents } from "../modules/my-events/data";
+import { readFileSync } from "node:fs";
+import { TEMPLATE_BY_ID } from "../modules/planner/templates";
 import { CATALOGUE } from "../modules/planner/catalogue";
 import { availabilityOn, getMockEvents, getVendors } from "../modules/services/vendors";
 import { getMockMethods, getMockTransactions } from "../modules/payments/data";
@@ -16,6 +17,19 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: proc
 export const DEMO_PASSWORD = "Password123";
 const DEMO_EMAIL = "demo@partyplanner.test";
 const ADMIN_EMAIL = "admin@partyplanner.test";
+
+type FixturePlan = {
+  id: string; reference: string; name: string; templateId: string; eventType: string; eventOffsetDays: number; checkedOutOffsetDays: number;
+  startTime: string; location: string; guests: number; currency: string; chosen: "lean" | "recommended";
+  plan: {
+    summary: string; total: number; budget: number; variance: number; withinBudget: boolean;
+    items: { id: string; quantity: number; unitPrice: number; lineTotal: number; reason: string }[];
+    allocations: { category: "venue_setup" | "food_beverage" | "decorations" | "entertainment" | "photography_media" | "logistics_misc"; amount: number }[];
+    activities: { title: string; start: string; end: string }[];
+  };
+};
+const fixturePlans = (): FixturePlan[] => JSON.parse(readFileSync(new URL("./fixtures/saved-plans.json", import.meta.url), "utf8"));
+const offsetDate = (days: number) => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + days));
 
 const toDate = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const minutes = (hhmm: string) => {
@@ -132,9 +146,9 @@ async function seedDemoData(userId: string) {
     });
   }
 
-  // Checked-out plans (My Events).
-  const cat = new Map(CATALOGUE.map((c) => [c.id, c]));
-  for (const sp of getMockMyEvents()) {
+  // Checked-out plans (My Events), from prisma/fixtures/saved-plans.json.
+  const known = new Set(CATALOGUE.map((c) => c.id));
+  for (const sp of fixturePlans()) {
     const p = sp.plan;
     const eventId = `seed-${sp.id}`;
     const session = await prisma.planningSession.create({ data: { event: { create: {
@@ -146,24 +160,13 @@ async function seedDemoData(userId: string) {
       guestCount: sp.guests,
       budget: p.budget,
       currency: sp.currency,
-      theme: sp.templateId,
-      eventDate: toDate(sp.date),
+      theme: TEMPLATE_BY_ID.has(sp.templateId) ? sp.templateId : "custom",
+      eventDate: offsetDate(sp.eventOffsetDays),
       startTime: sp.startTime,
       durationMin: 240,
     } } } });
     const run = await prisma.generationRun.create({
-      data: {
-        eventId,
-        sessionId: session.id,
-        userId,
-        status: "completed",
-        idempotencyKey: `seed:${sp.id}`,
-        inputSnapshot: { seeded: true },
-        attempts: 1,
-        model: "seed",
-        startedAt: new Date(),
-        finishedAt: new Date(),
-      },
+      data: { eventId, sessionId: session.id, userId, status: "completed", idempotencyKey: `seed:${sp.id}`, inputSnapshot: { seeded: true }, attempts: 1, model: "seed", startedAt: new Date(), finishedAt: new Date() },
     });
     await prisma.plan.create({
       data: {
@@ -176,24 +179,13 @@ async function seedDemoData(userId: string) {
         withinBudget: p.withinBudget,
         currency: sp.currency,
         reference: sp.reference,
-        checkedOutAt: new Date(sp.checkedOutAt),
+        checkedOutAt: offsetDate(sp.checkedOutOffsetDays),
         chosen: sp.chosen,
         allocations: { create: p.allocations.map((a) => ({ category: a.category, amount: a.amount, rationale: "Seeded allocation", source: "seed" })) },
         activities: {
-          create: p.activities.map((a, i) => ({
-            sortOrder: i,
-            title: a.title,
-            description: a.title,
-            startTime: a.start,
-            endTime: a.end,
-            durationMin: Math.max(0, minutes(a.end) - minutes(a.start)),
-          })),
+          create: p.activities.map((a, i) => ({ sortOrder: i, title: a.title, description: a.title, startTime: a.start, endTime: a.end, durationMin: Math.max(0, minutes(a.end) - minutes(a.start)) })),
         },
-        items: {
-          create: p.items
-            .filter((l) => cat.has(l.id))
-            .map((l) => ({ catalogueItemId: l.id, quantity: l.quantity, unitPrice: l.unitPrice, lineTotal: l.lineTotal, notes: l.reason })),
-        },
+        items: { create: p.items.filter((l) => known.has(l.id)).map((l) => ({ catalogueItemId: l.id, quantity: l.quantity, unitPrice: l.unitPrice, lineTotal: l.lineTotal, notes: l.reason })) },
       },
     });
   }

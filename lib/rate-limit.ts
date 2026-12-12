@@ -35,3 +35,15 @@ export async function enforceAuthLimit(key: string): Promise<void> {
     throw new HttpError(429, "Too many attempts. Please wait a few minutes and try again.");
   }
 }
+
+const SUGGEST_LIMIT = 30;
+const SUGGEST_WINDOW_SECONDS = 60 * 60;
+
+/** Caps the planner's "suggest improvements" model calls per user. */
+export async function enforceSuggestionLimit(userId: string): Promise<void> {
+  const redis = getRedis();
+  const key = `ratelimit:suggest:${userId}`;
+  const count = await redis.incr(key);
+  if (count === 1) await redis.expire(key, SUGGEST_WINDOW_SECONDS);
+  if (count > SUGGEST_LIMIT) throw new HttpError(429, "Too many suggestion requests. Try again later.");
+}

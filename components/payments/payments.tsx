@@ -8,6 +8,7 @@ import { money } from "@/components/planner/ui"
 import { useRouter } from "next/navigation"
 import { NETWORKS, type PaymentMethod, type PaymentStatus, type Transaction } from "@/modules/payments/types"
 import { downloadReceipt } from "./receipt"
+import { SuccessOverlay } from "./success-overlay"
 
 const EASE = "ease-[cubic-bezier(0.23,1,0.32,1)]"
 const STATUS: Record<PaymentStatus, { label: string; cls: string; Icon: typeof Clock }> = {
@@ -26,6 +27,11 @@ export function Payments({ transactions, methods: initialMethods, banner }: { tr
   const [filter, setFilter] = React.useState<"all" | PaymentStatus>("all")
   const [confirmId, setConfirmId] = React.useState<string | null>(null)
   const [downloaded, setDownloaded] = React.useState<string | null>(null)
+  const [celebrate, setCelebrate] = React.useState(banner?.status === "paid")
+  const dismiss = React.useCallback(() => {
+    setCelebrate(false)
+    router.replace("/payments", { scroll: false }) // drop ?status&ref so a refresh doesn't replay it
+  }, [router])
 
   const total = (s: PaymentStatus) => transactions.filter((t) => t.status === s).reduce((n, t) => n + t.amount, 0)
   const shown = filter === "all" ? transactions : transactions.filter((t) => t.status === filter)
@@ -57,6 +63,7 @@ export function Payments({ transactions, methods: initialMethods, banner }: { tr
 
   return (
     <>
+      {celebrate && banner && <SuccessOverlay reference={banner.reference} onDone={dismiss} />}
       <header className="pop-in">
         <h1 className="font-display text-4xl font-bold sm:text-5xl">Payments</h1>
         <p className="mt-2 max-w-xl text-lg text-plum/75">Deposits, invoices and refunds across every event, plus the ways you pay.</p>

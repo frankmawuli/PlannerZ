@@ -1,11 +1,15 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { loginSchema } from "./auth-schemas";
 import { HttpError } from "./http";
 import { verifyPassword } from "./password";
 import { prisma } from "./prisma";
+
+export class EmailNotVerified extends CredentialsSignin {
+  code = "email_not_verified";
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
@@ -19,6 +23,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
         const ok = await verifyPassword(parsed.data.password, user?.passwordHash);
         if (!user || !ok) return null;
+        if (!user.emailVerified) throw new EmailNotVerified(); // only after the password matched, so this leaks nothing
         return { id: user.id, email: user.email, name: user.name, image: user.image };
       },
     }),

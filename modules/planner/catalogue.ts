@@ -4,8 +4,8 @@ const ceil = Math.ceil
 const guests = (c: PlanContext) => c.guests
 
 /**
- * DEV MOCK: mirrors prisma/seed.ts so the planner works without a database.
- * To go live, replace usages with searchCatalogue() from modules/recommendations/catalogue.ts.
+ * Planner rules for each catalogue item (default quantity per party size, tier, essential key).
+ * Ids and prices are the source of truth for prisma/seed.ts; the agent itself always prices from the database.
  */
 export const CATALOGUE: CatalogueEntry[] = [
   { id: "venue-hall", kind: "service", name: "Venue hire (hall)", category: "venue_setup", unitPrice: 3500, unitLabel: "per event", tier: "essential", qty: () => 1, reason: "Every party needs a home base" },

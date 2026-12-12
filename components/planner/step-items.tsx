@@ -3,8 +3,9 @@
 import { Check, Plus, Sparkles, Wand2 } from "lucide-react"
 import * as React from "react"
 
-import { suggestAdditions, type Suggestion } from "@/modules/planner/agent"
 import { CATALOGUE, CATALOGUE_BY_ID } from "@/modules/planner/catalogue"
+import { planContext } from "@/modules/planner/starter"
+import type { Suggestion } from "@/modules/planner/suggest"
 import { CATEGORIES, CATEGORY_META, type PlannerConfig, type SelectedItem } from "@/modules/planner/types"
 import { BudgetMeter, QtyStepper, money } from "./ui"
 
@@ -28,13 +29,25 @@ export function StepItems({
   const [suggestions, setSuggestions] = React.useState<Suggestion[] | null>(null)
   const [thinking, setThinking] = React.useState(false)
 
-  const ask = () => {
+  const [suggestError, setSuggestError] = React.useState<string | null>(null)
+
+  const ask = async () => {
     setThinking(true)
-    // DEV MOCK: the real assistant would call the planner agent; this is local and instant.
-    setTimeout(() => {
-      setSuggestions(suggestAdditions(config, items))
+    setSuggestError(null)
+    try {
+      const res = await fetch("/api/planner/suggestions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ config, selected: items }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error ?? "The assistant is unavailable right now.")
+      setSuggestions((json.suggestions as Suggestion[]).filter((s) => CATALOGUE_BY_ID.has(s.id)))
+    } catch (e) {
+      setSuggestError(e instanceof Error ? e.message : "The assistant is unavailable right now.")
+    } finally {
       setThinking(false)
-    }, 650)
+    }
   }
   const apply = (s: Suggestion) => {
     setQty(s.id, s.quantity)
@@ -67,7 +80,7 @@ export function StepItems({
               {on ? (
                 <QtyStepper label={e.name} value={q} min={0} size="sm" onChange={(v) => setQty(e.id, v)} />
               ) : (
-                <button type="button" onClick={() => setQty(e.id, e.qty({ guests: config.guests, durationMin: config.durationMin, budget: config.budget, eventType: config.eventType }))} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-plum bg-white px-4 text-sm font-semibold transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-95 hover:bg-sun/40">
+                <button type="button" onClick={() => setQty(e.id, e.qty(planContext(config)))} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-plum bg-white px-4 text-sm font-semibold transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-95 hover:bg-sun/40">
                   <Plus className="size-4" strokeWidth={3} aria-hidden /> Add
                 </button>
               )}
@@ -112,6 +125,7 @@ export function StepItems({
               <Wand2 className="size-4" aria-hidden /> {thinking ? "Looking over your list…" : suggestions ? "Check again" : "Suggest improvements"}
             </button>
 
+            {suggestError && <p role="alert" className="mt-3 text-sm font-semibold text-coral">{suggestError}</p>}
             {suggestions && (
               <ul className="mt-4 flex flex-col gap-2.5" aria-live="polite">
                 {suggestions.length === 0 && (

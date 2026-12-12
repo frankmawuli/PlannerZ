@@ -11,6 +11,8 @@ const schema = z.object({
   OPENROUTER_API_KEY: z.string().optional(),
   PAYSTACK_SECRET_KEY: z.string().optional(),
   PAYSTACK_PUBLIC_KEY: z.string().optional(),
+  SMTP_URL: z.string().optional(), // e.g. smtps://user:pass@smtp.example.com:465
+  MAIL_FROM: z.string().default("PartyPlanner <no-reply@partyplanner.local>"),
   APP_URL: z.string().url().default("http://localhost:3000"),
   GENERATION_RATE_LIMIT: z.coerce.number().int().positive().default(5),
   GENERATION_RATE_WINDOW_SECONDS: z.coerce.number().int().positive().default(3600),

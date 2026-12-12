@@ -14,7 +14,7 @@ export const plannerTools: AgentTool[] = [
   {
     name: "search_catalogue",
     description:
-      "Search active Party Wagon catalogue products and services with real prices. Use the returned id values only.",
+      "Search active Party Wagon catalogue products and services with real prices. Call with no arguments to list the whole catalogue (up to 40 items). Use the returned id values only.",
     input_schema: searchInput,
     execute: async (raw) => {
       const { query, category } = searchInput.parse(raw);

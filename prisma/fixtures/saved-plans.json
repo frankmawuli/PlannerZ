@@ -1,0 +1,892 @@
+[
+  {
+    "id": "sp1",
+    "reference": "PP-RK3M9",
+    "name": "Ama's 30th",
+    "templateId": "birthday",
+    "eventType": "birthday",
+    "eventOffsetDays": 18,
+    "checkedOutOffsetDays": -6,
+    "startTime": "18:00",
+    "location": "Accra",
+    "guests": 50,
+    "currency": "GHS",
+    "chosen": "recommended",
+    "plan": {
+      "summary": "A fuller birthday for 50 guests with the extras that guests remember, balanced against your budget.",
+      "total": 15030,
+      "budget": 15000,
+      "variance": 30,
+      "withinBudget": false,
+      "items": [
+        {
+          "id": "venue-hall",
+          "quantity": 1,
+          "unitPrice": 3500,
+          "lineTotal": 3500,
+          "reason": "Every party needs a home base"
+        },
+        {
+          "id": "chairs",
+          "quantity": 5,
+          "unitPrice": 150,
+          "lineTotal": 750,
+          "reason": "One seat per guest"
+        },
+        {
+          "id": "tables",
+          "quantity": 7,
+          "unitPrice": 80,
+          "lineTotal": 560,
+          "reason": "Seats eight guests per table"
+        },
+        {
+          "id": "catering",
+          "quantity": 50,
+          "unitPrice": 95,
+          "lineTotal": 4750,
+          "reason": "A full meal for every guest"
+        },
+        {
+          "id": "soft-drinks",
+          "quantity": 5,
+          "unitPrice": 110,
+          "lineTotal": 550,
+          "reason": "About two drinks per guest"
+        },
+        {
+          "id": "cake",
+          "quantity": 1,
+          "unitPrice": 450,
+          "lineTotal": 450,
+          "reason": "The photo-worthy moment"
+        },
+        {
+          "id": "balloon-arch",
+          "quantity": 1,
+          "unitPrice": 220,
+          "lineTotal": 220,
+          "reason": "Instant party atmosphere at the entrance"
+        },
+        {
+          "id": "dj",
+          "quantity": 1,
+          "unitPrice": 1500,
+          "lineTotal": 1500,
+          "reason": "Music keeps the energy up"
+        },
+        {
+          "id": "photographer",
+          "quantity": 1,
+          "unitPrice": 1400,
+          "lineTotal": 1400,
+          "reason": "Memories that last"
+        },
+        {
+          "id": "photo-booth",
+          "quantity": 1,
+          "unitPrice": 950,
+          "lineTotal": 950,
+          "reason": "Guests love it"
+        },
+        {
+          "id": "cleaning",
+          "quantity": 1,
+          "unitPrice": 400,
+          "lineTotal": 400,
+          "reason": "Wake up to a clean venue"
+        }
+      ],
+      "allocations": [
+        {
+          "category": "venue_setup",
+          "amount": 4810
+        },
+        {
+          "category": "food_beverage",
+          "amount": 5750
+        },
+        {
+          "category": "decorations",
+          "amount": 220
+        },
+        {
+          "category": "entertainment",
+          "amount": 1500
+        },
+        {
+          "category": "photography_media",
+          "amount": 2350
+        },
+        {
+          "category": "logistics_misc",
+          "amount": 400
+        }
+      ],
+      "activities": [
+        {
+          "title": "Guest arrival and welcome drinks",
+          "start": "18:00",
+          "end": "18:25"
+        },
+        {
+          "title": "Opening words and toasts",
+          "start": "18:25",
+          "end": "18:50"
+        },
+        {
+          "title": "Food and drinks",
+          "start": "18:50",
+          "end": "19:55"
+        },
+        {
+          "title": "Music, games and dancing",
+          "start": "19:55",
+          "end": "21:10"
+        },
+        {
+          "title": "Cake moment",
+          "start": "21:10",
+          "end": "21:35"
+        },
+        {
+          "title": "Group photos",
+          "start": "21:35",
+          "end": "21:45"
+        },
+        {
+          "title": "Farewell",
+          "start": "21:45",
+          "end": "22:00"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sp2",
+    "reference": "PP-LQ7TA",
+    "name": "Kojo & Efua's wedding",
+    "templateId": "wedding",
+    "eventType": "wedding",
+    "eventOffsetDays": 64,
+    "checkedOutOffsetDays": -12,
+    "startTime": "13:00",
+    "location": "Kumasi",
+    "guests": 120,
+    "currency": "GHS",
+    "chosen": "recommended",
+    "plan": {
+      "summary": "A fuller wedding for 120 guests with the extras that guests remember, balanced against your budget.",
+      "total": 35005,
+      "budget": 60000,
+      "variance": -24995,
+      "withinBudget": true,
+      "items": [
+        {
+          "id": "venue-hall",
+          "quantity": 1,
+          "unitPrice": 3500,
+          "lineTotal": 3500,
+          "reason": "Every party needs a home base"
+        },
+        {
+          "id": "chairs",
+          "quantity": 12,
+          "unitPrice": 150,
+          "lineTotal": 1800,
+          "reason": "One seat per guest"
+        },
+        {
+          "id": "tables",
+          "quantity": 15,
+          "unitPrice": 80,
+          "lineTotal": 1200,
+          "reason": "Seats eight guests per table"
+        },
+        {
+          "id": "stage-sound",
+          "quantity": 1,
+          "unitPrice": 1200,
+          "lineTotal": 1200,
+          "reason": "Makes speeches and music clear in a big room"
+        },
+        {
+          "id": "catering",
+          "quantity": 120,
+          "unitPrice": 95,
+          "lineTotal": 11400,
+          "reason": "A full meal for every guest"
+        },
+        {
+          "id": "soft-drinks",
+          "quantity": 10,
+          "unitPrice": 110,
+          "lineTotal": 1100,
+          "reason": "About two drinks per guest"
+        },
+        {
+          "id": "cake",
+          "quantity": 1,
+          "unitPrice": 450,
+          "lineTotal": 450,
+          "reason": "The photo-worthy moment"
+        },
+        {
+          "id": "bartender",
+          "quantity": 1,
+          "unitPrice": 600,
+          "lineTotal": 600,
+          "reason": "Keeps drinks flowing without a queue"
+        },
+        {
+          "id": "balloon-arch",
+          "quantity": 1,
+          "unitPrice": 220,
+          "lineTotal": 220,
+          "reason": "Instant party atmosphere at the entrance"
+        },
+        {
+          "id": "backdrop",
+          "quantity": 1,
+          "unitPrice": 900,
+          "lineTotal": 900,
+          "reason": "A hero backdrop for photos"
+        },
+        {
+          "id": "centrepieces",
+          "quantity": 15,
+          "unitPrice": 45,
+          "lineTotal": 675,
+          "reason": "One per table ties the room together"
+        },
+        {
+          "id": "fairy-lights",
+          "quantity": 3,
+          "unitPrice": 70,
+          "lineTotal": 210,
+          "reason": "Warm glow after sunset"
+        },
+        {
+          "id": "dj",
+          "quantity": 1,
+          "unitPrice": 1500,
+          "lineTotal": 1500,
+          "reason": "Music keeps the energy up"
+        },
+        {
+          "id": "mc",
+          "quantity": 1,
+          "unitPrice": 800,
+          "lineTotal": 800,
+          "reason": "Smooth program and announcements"
+        },
+        {
+          "id": "kids-entertainer",
+          "quantity": 1,
+          "unitPrice": 700,
+          "lineTotal": 700,
+          "reason": "Keeps the little guests busy"
+        },
+        {
+          "id": "live-band",
+          "quantity": 1,
+          "unitPrice": 3200,
+          "lineTotal": 3200,
+          "reason": "Unforgettable live performance"
+        },
+        {
+          "id": "photographer",
+          "quantity": 1,
+          "unitPrice": 1400,
+          "lineTotal": 1400,
+          "reason": "Memories that last"
+        },
+        {
+          "id": "videographer",
+          "quantity": 1,
+          "unitPrice": 1800,
+          "lineTotal": 1800,
+          "reason": "A highlight reel to rewatch"
+        },
+        {
+          "id": "photo-booth",
+          "quantity": 1,
+          "unitPrice": 950,
+          "lineTotal": 950,
+          "reason": "Guests love it"
+        },
+        {
+          "id": "transport",
+          "quantity": 1,
+          "unitPrice": 500,
+          "lineTotal": 500,
+          "reason": "Gets everything there on time"
+        },
+        {
+          "id": "security",
+          "quantity": 2,
+          "unitPrice": 250,
+          "lineTotal": 500,
+          "reason": "One guard per 100 guests"
+        },
+        {
+          "id": "cleaning",
+          "quantity": 1,
+          "unitPrice": 400,
+          "lineTotal": 400,
+          "reason": "Wake up to a clean venue"
+        }
+      ],
+      "allocations": [
+        {
+          "category": "venue_setup",
+          "amount": 7700
+        },
+        {
+          "category": "food_beverage",
+          "amount": 13550
+        },
+        {
+          "category": "decorations",
+          "amount": 2005
+        },
+        {
+          "category": "entertainment",
+          "amount": 6200
+        },
+        {
+          "category": "photography_media",
+          "amount": 4150
+        },
+        {
+          "category": "logistics_misc",
+          "amount": 1400
+        }
+      ],
+      "activities": [
+        {
+          "title": "Guest arrival and welcome drinks",
+          "start": "13:00",
+          "end": "13:50"
+        },
+        {
+          "title": "Opening words and toasts",
+          "start": "13:50",
+          "end": "14:40"
+        },
+        {
+          "title": "Food and drinks",
+          "start": "14:40",
+          "end": "16:45"
+        },
+        {
+          "title": "Music, games and dancing",
+          "start": "16:45",
+          "end": "19:20"
+        },
+        {
+          "title": "Cake moment",
+          "start": "19:20",
+          "end": "20:10"
+        },
+        {
+          "title": "Group photos",
+          "start": "20:10",
+          "end": "20:35"
+        },
+        {
+          "title": "Farewell",
+          "start": "20:35",
+          "end": "21:00"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sp3",
+    "reference": "PP-R2XN4",
+    "name": "Baby Nana's shower",
+    "templateId": "baby-shower",
+    "eventType": "baby shower",
+    "eventOffsetDays": 5,
+    "checkedOutOffsetDays": -20,
+    "startTime": "15:00",
+    "location": "Tema",
+    "guests": 25,
+    "currency": "GHS",
+    "chosen": "lean",
+    "plan": {
+      "summary": "A no-frills baby shower for 25 guests that keeps to the essentials and protects your budget.",
+      "total": 9225,
+      "budget": 12000,
+      "variance": -2775,
+      "withinBudget": true,
+      "items": [
+        {
+          "id": "venue-hall",
+          "quantity": 1,
+          "unitPrice": 3500,
+          "lineTotal": 3500,
+          "reason": "Every party needs a home base"
+        },
+        {
+          "id": "chairs",
+          "quantity": 3,
+          "unitPrice": 150,
+          "lineTotal": 450,
+          "reason": "One seat per guest"
+        },
+        {
+          "id": "tables",
+          "quantity": 4,
+          "unitPrice": 80,
+          "lineTotal": 320,
+          "reason": "Seats eight guests per table"
+        },
+        {
+          "id": "catering",
+          "quantity": 25,
+          "unitPrice": 95,
+          "lineTotal": 2375,
+          "reason": "A full meal for every guest"
+        },
+        {
+          "id": "soft-drinks",
+          "quantity": 3,
+          "unitPrice": 110,
+          "lineTotal": 330,
+          "reason": "About two drinks per guest"
+        },
+        {
+          "id": "cake",
+          "quantity": 1,
+          "unitPrice": 450,
+          "lineTotal": 450,
+          "reason": "The photo-worthy moment"
+        },
+        {
+          "id": "balloon-arch",
+          "quantity": 1,
+          "unitPrice": 220,
+          "lineTotal": 220,
+          "reason": "Instant party atmosphere at the entrance"
+        },
+        {
+          "id": "centrepieces",
+          "quantity": 4,
+          "unitPrice": 45,
+          "lineTotal": 180,
+          "reason": "One per table ties the room together"
+        },
+        {
+          "id": "photographer",
+          "quantity": 1,
+          "unitPrice": 1400,
+          "lineTotal": 1400,
+          "reason": "Memories that last"
+        }
+      ],
+      "allocations": [
+        {
+          "category": "venue_setup",
+          "amount": 4270
+        },
+        {
+          "category": "food_beverage",
+          "amount": 3155
+        },
+        {
+          "category": "decorations",
+          "amount": 400
+        },
+        {
+          "category": "entertainment",
+          "amount": 0
+        },
+        {
+          "category": "photography_media",
+          "amount": 1400
+        },
+        {
+          "category": "logistics_misc",
+          "amount": 0
+        }
+      ],
+      "activities": [
+        {
+          "title": "Guest arrival",
+          "start": "15:00",
+          "end": "15:20"
+        },
+        {
+          "title": "Food and drinks",
+          "start": "15:20",
+          "end": "16:20"
+        },
+        {
+          "title": "Music and dancing",
+          "start": "16:20",
+          "end": "17:40"
+        },
+        {
+          "title": "Farewell",
+          "start": "17:40",
+          "end": "18:00"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sp4",
+    "reference": "PP-L8DW1",
+    "name": "Q3 client mixer",
+    "templateId": "corporate",
+    "eventType": "corporate event",
+    "eventOffsetDays": -34,
+    "checkedOutOffsetDays": -70,
+    "startTime": "17:30",
+    "location": "Accra",
+    "guests": 80,
+    "currency": "GHS",
+    "chosen": "recommended",
+    "plan": {
+      "summary": "A fuller corporate event for 80 guests with the extras that guests remember, balanced against your budget.",
+      "total": 27620,
+      "budget": 30000,
+      "variance": -2380,
+      "withinBudget": true,
+      "items": [
+        {
+          "id": "venue-hall",
+          "quantity": 1,
+          "unitPrice": 3500,
+          "lineTotal": 3500,
+          "reason": "Every party needs a home base"
+        },
+        {
+          "id": "stage-sound",
+          "quantity": 1,
+          "unitPrice": 1200,
+          "lineTotal": 1200,
+          "reason": "Makes speeches and music clear in a big room"
+        },
+        {
+          "id": "chairs",
+          "quantity": 8,
+          "unitPrice": 150,
+          "lineTotal": 1200,
+          "reason": "One seat per guest"
+        },
+        {
+          "id": "tables",
+          "quantity": 10,
+          "unitPrice": 80,
+          "lineTotal": 800,
+          "reason": "Seats eight guests per table"
+        },
+        {
+          "id": "catering",
+          "quantity": 80,
+          "unitPrice": 95,
+          "lineTotal": 7600,
+          "reason": "A full meal for every guest"
+        },
+        {
+          "id": "soft-drinks",
+          "quantity": 7,
+          "unitPrice": 110,
+          "lineTotal": 770,
+          "reason": "About two drinks per guest"
+        },
+        {
+          "id": "cake",
+          "quantity": 1,
+          "unitPrice": 450,
+          "lineTotal": 450,
+          "reason": "The photo-worthy moment"
+        },
+        {
+          "id": "bartender",
+          "quantity": 1,
+          "unitPrice": 600,
+          "lineTotal": 600,
+          "reason": "Keeps drinks flowing without a queue"
+        },
+        {
+          "id": "dj",
+          "quantity": 1,
+          "unitPrice": 1500,
+          "lineTotal": 1500,
+          "reason": "Music keeps the energy up"
+        },
+        {
+          "id": "mc",
+          "quantity": 1,
+          "unitPrice": 800,
+          "lineTotal": 800,
+          "reason": "Smooth program and announcements"
+        },
+        {
+          "id": "kids-entertainer",
+          "quantity": 1,
+          "unitPrice": 700,
+          "lineTotal": 700,
+          "reason": "Keeps the little guests busy"
+        },
+        {
+          "id": "live-band",
+          "quantity": 1,
+          "unitPrice": 3200,
+          "lineTotal": 3200,
+          "reason": "Unforgettable live performance"
+        },
+        {
+          "id": "photographer",
+          "quantity": 1,
+          "unitPrice": 1400,
+          "lineTotal": 1400,
+          "reason": "Memories that last"
+        },
+        {
+          "id": "photo-booth",
+          "quantity": 1,
+          "unitPrice": 950,
+          "lineTotal": 950,
+          "reason": "Guests love it"
+        },
+        {
+          "id": "videographer",
+          "quantity": 1,
+          "unitPrice": 1800,
+          "lineTotal": 1800,
+          "reason": "A highlight reel to rewatch"
+        },
+        {
+          "id": "transport",
+          "quantity": 1,
+          "unitPrice": 500,
+          "lineTotal": 500,
+          "reason": "Gets everything there on time"
+        },
+        {
+          "id": "security",
+          "quantity": 1,
+          "unitPrice": 250,
+          "lineTotal": 250,
+          "reason": "One guard per 100 guests"
+        },
+        {
+          "id": "cleaning",
+          "quantity": 1,
+          "unitPrice": 400,
+          "lineTotal": 400,
+          "reason": "Wake up to a clean venue"
+        }
+      ],
+      "allocations": [
+        {
+          "category": "venue_setup",
+          "amount": 6700
+        },
+        {
+          "category": "food_beverage",
+          "amount": 9420
+        },
+        {
+          "category": "decorations",
+          "amount": 0
+        },
+        {
+          "category": "entertainment",
+          "amount": 6200
+        },
+        {
+          "category": "photography_media",
+          "amount": 4150
+        },
+        {
+          "category": "logistics_misc",
+          "amount": 1150
+        }
+      ],
+      "activities": [
+        {
+          "title": "Guest arrival and welcome drinks",
+          "start": "17:30",
+          "end": "18:00"
+        },
+        {
+          "title": "Opening words and toasts",
+          "start": "18:00",
+          "end": "18:35"
+        },
+        {
+          "title": "Food and drinks",
+          "start": "18:35",
+          "end": "19:50"
+        },
+        {
+          "title": "Music, games and dancing",
+          "start": "19:50",
+          "end": "21:25"
+        },
+        {
+          "title": "Cake moment",
+          "start": "21:25",
+          "end": "22:00"
+        },
+        {
+          "title": "Group photos",
+          "start": "22:00",
+          "end": "22:15"
+        },
+        {
+          "title": "Farewell",
+          "start": "22:15",
+          "end": "22:30"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sp5",
+    "reference": "PP-R5HB6",
+    "name": "Esi's graduation",
+    "templateId": "graduation",
+    "eventType": "graduation",
+    "eventOffsetDays": -85,
+    "checkedOutOffsetDays": -120,
+    "startTime": "14:00",
+    "location": "Cape Coast",
+    "guests": 60,
+    "currency": "GHS",
+    "chosen": "lean",
+    "plan": {
+      "summary": "A no-frills graduation for 60 guests that keeps to the essentials and protects your budget.",
+      "total": 15260,
+      "budget": 18000,
+      "variance": -2740,
+      "withinBudget": true,
+      "items": [
+        {
+          "id": "venue-hall",
+          "quantity": 1,
+          "unitPrice": 3500,
+          "lineTotal": 3500,
+          "reason": "Every party needs a home base"
+        },
+        {
+          "id": "chairs",
+          "quantity": 6,
+          "unitPrice": 150,
+          "lineTotal": 900,
+          "reason": "One seat per guest"
+        },
+        {
+          "id": "tables",
+          "quantity": 8,
+          "unitPrice": 80,
+          "lineTotal": 640,
+          "reason": "Seats eight guests per table"
+        },
+        {
+          "id": "catering",
+          "quantity": 60,
+          "unitPrice": 95,
+          "lineTotal": 5700,
+          "reason": "A full meal for every guest"
+        },
+        {
+          "id": "soft-drinks",
+          "quantity": 5,
+          "unitPrice": 110,
+          "lineTotal": 550,
+          "reason": "About two drinks per guest"
+        },
+        {
+          "id": "cake",
+          "quantity": 1,
+          "unitPrice": 450,
+          "lineTotal": 450,
+          "reason": "The photo-worthy moment"
+        },
+        {
+          "id": "balloon-arch",
+          "quantity": 1,
+          "unitPrice": 220,
+          "lineTotal": 220,
+          "reason": "Instant party atmosphere at the entrance"
+        },
+        {
+          "id": "dj",
+          "quantity": 1,
+          "unitPrice": 1500,
+          "lineTotal": 1500,
+          "reason": "Music keeps the energy up"
+        },
+        {
+          "id": "photographer",
+          "quantity": 1,
+          "unitPrice": 1400,
+          "lineTotal": 1400,
+          "reason": "Memories that last"
+        },
+        {
+          "id": "cleaning",
+          "quantity": 1,
+          "unitPrice": 400,
+          "lineTotal": 400,
+          "reason": "Wake up to a clean venue"
+        }
+      ],
+      "allocations": [
+        {
+          "category": "venue_setup",
+          "amount": 5040
+        },
+        {
+          "category": "food_beverage",
+          "amount": 6700
+        },
+        {
+          "category": "decorations",
+          "amount": 220
+        },
+        {
+          "category": "entertainment",
+          "amount": 1500
+        },
+        {
+          "category": "photography_media",
+          "amount": 1400
+        },
+        {
+          "category": "logistics_misc",
+          "amount": 400
+        }
+      ],
+      "activities": [
+        {
+          "title": "Guest arrival",
+          "start": "14:00",
+          "end": "14:25"
+        },
+        {
+          "title": "Food and drinks",
+          "start": "14:25",
+          "end": "15:50"
+        },
+        {
+          "title": "Music and dancing",
+          "start": "15:50",
+          "end": "17:35"
+        },
+        {
+          "title": "Farewell",
+          "start": "17:35",
+          "end": "18:00"
+        }
+      ]
+    }
+  }
+]

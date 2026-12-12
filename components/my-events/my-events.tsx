@@ -6,7 +6,7 @@ import * as React from "react"
 
 import { money } from "@/components/planner/ui"
 import { CATEGORY_META, CATEGORIES } from "@/modules/planner/types"
-import type { SavedPlan } from "@/modules/my-events/data"
+import type { SavedPlan } from "@/modules/my-events/types"
 
 const EASE = "ease-[cubic-bezier(0.23,1,0.32,1)]"
 const FILTERS = ["all", "upcoming", "past"] as const

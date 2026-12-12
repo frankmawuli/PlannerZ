@@ -20,6 +20,20 @@ export type EventSnapshot = {
   startTime: string | null;
   durationMin: number;
   notes: string | null;
+  /** Set by the planner wizard: which of the two plans this run builds. */
+  variant?: PlanVariant;
+  services?: string[];
+  essentials?: string[];
+  /** Catalogue items the customer already picked; they are always kept in the plan. */
+  selectedItems?: { id: string; quantity: number }[];
+};
+
+export type PlanVariant = "lean" | "recommended";
+
+const VARIANT_BRIEF: Record<PlanVariant, string> = {
+  lean: "Plan style: LEAN. Cover the essentials only and protect the budget. Add an item beyond the customer's picks only to fill a real gap (e.g. a ticked essential that is missing). Aim to use roughly 60-80% of the budget.",
+  recommended:
+    "Plan style: RECOMMENDED. A fuller, memorable event: keep the customer's picks and add the thoughtful extras guests remember (entertainment, decor, photo moments). Use the budget well but stay within it.",
 };
 
 export function buildPrompt(e: EventSnapshot): string {
@@ -33,6 +47,10 @@ export function buildPrompt(e: EventSnapshot): string {
     `Budget: ${e.budget} ${e.currency}`,
     `Theme: ${e.theme ?? "none specified"}`,
     `Additional notes: ${e.notes ?? "none"}`,
+    ...(e.services?.length ? [`Service categories wanted: ${e.services.join(", ")}`] : []),
+    ...(e.essentials?.length ? [`Marked essential by the customer: ${e.essentials.join(", ")}`] : []),
+    ...(e.selectedItems?.length ? [`Customer's picked items (catalogue_item_id x quantity, keep these): ${e.selectedItems.map((i) => `${i.id} x${i.quantity}`).join(", ")}`] : []),
+    ...(e.variant ? [VARIANT_BRIEF[e.variant]] : []),
   ].join("\n");
 }
 
@@ -52,6 +70,19 @@ export function checkPlan(plan: GeneratedPlan, e: EventSnapshot, known: Map<stri
     if (!known.has(item.catalogue_item_id)) problems.push(`Unknown catalogue item ${item.catalogue_item_id}`);
   }
   if (problems.length > 0) throw new Error(`Generated plan failed validation: ${problems.join("; ")}`);
+}
+
+/** Customer picks always win: add any the agent dropped, and never go below the customer's quantity. */
+export function mergeCustomerItems(plan: GeneratedPlan, selected: { id: string; quantity: number }[] | undefined, validIds: Set<string>): GeneratedPlan {
+  if (!selected?.length) return plan;
+  const items = plan.items.map((i) => ({ ...i }));
+  for (const s of selected) {
+    if (!validIds.has(s.id)) continue;
+    const existing = items.find((i) => i.catalogue_item_id === s.id);
+    if (!existing) items.push({ catalogue_item_id: s.id, quantity: s.quantity, notes: "Picked by you" });
+    else if (existing.quantity < s.quantity) existing.quantity = s.quantity;
+  }
+  return { ...plan, items };
 }
 
 export function priceItems(plan: GeneratedPlan, known: Map<string, ItemPricing>) {
@@ -111,10 +142,10 @@ export async function processPlanGeneration(runId: string): Promise<void> {
     selection,
   );
 
-  const plan = parseGeneratedPlan(responseText);
-  const catalogue = await prisma.catalogueItem.findMany({
-    where: { id: { in: plan.items.map((i) => i.catalogue_item_id) }, isActive: true },
-  });
+  const parsed = parseGeneratedPlan(responseText);
+  const wanted = [...parsed.items.map((i) => i.catalogue_item_id), ...(snapshot.selectedItems ?? []).map((i) => i.id)];
+  const catalogue = await prisma.catalogueItem.findMany({ where: { id: { in: wanted }, isActive: true } });
+  const plan = mergeCustomerItems(parsed, snapshot.selectedItems, new Set(catalogue.map((c) => c.id)));
   const known = new Map(catalogue.map((c) => [c.id, { id: c.id, unitPrice: Number(c.unitPrice) }]));
   checkPlan(plan, snapshot, known);
   const { lines, total } = priceItems(plan, known);

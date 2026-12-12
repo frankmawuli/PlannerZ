@@ -394,3 +394,22 @@ dialog.toon-dialog[open]::backdrop { background: rgba(41, 36, 59, 0.45); }
 @media (prefers-reduced-motion: reduce) {
     dialog.toon-dialog { transform: none; transition: opacity 150ms ease, overlay 150ms allow-discrete, display 150ms allow-discrete; }
 }
+
+/* Payment success overlay */
+.ps-backdrop { animation: ps-fade 200ms ease-out both; }
+.ps-card { animation: ps-pop 450ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.ps-circle { stroke: var(--color-plum, #29243B); fill: var(--color-mint, #06D6A0); stroke-dasharray: 145; stroke-dashoffset: 145; animation: ps-draw 600ms 150ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ps-check { stroke: var(--color-plum, #29243B); stroke-dasharray: 40; stroke-dashoffset: 40; animation: ps-draw 350ms 650ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ps-confetti { opacity: 0; animation: ps-burst 1100ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes ps-fade { from { opacity: 0 } }
+@keyframes ps-pop { from { opacity: 0; transform: scale(0.85) translateY(12px) } }
+@keyframes ps-draw { to { stroke-dashoffset: 0 } }
+@keyframes ps-burst {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(260deg) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-card, .ps-backdrop { animation: none }
+  .ps-confetti { display: none }
+  .ps-circle, .ps-check { animation: none; stroke-dashoffset: 0 }
+}

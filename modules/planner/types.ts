@@ -91,8 +91,9 @@ export type PartyPlan = {
   percentUsed: number
   highlights: string[]
   omitted: { name: string; saves: number }[]
+  /** Database id of the generated plan (set when it comes from the real agent). */
+  planId?: string
 }
 
 export type ToolCall = { tool: string; input: string; result: string }
 
-export type GenerationResult = { plans: [PartyPlan, PartyPlan]; trace: ToolCall[]; mock: boolean }
